@@ -35,6 +35,11 @@ The `riemannHypothesis` theorem is stated against Mathlib's own definition in `M
 | con-leche | 1,468,418 declarations accepted, exit 0, 3m15s on 64 threads |
 | con-leche --compare | all five theorems justified by the solution |
 | lean4lean | 175,187 of 175,187 (five needed a raised step limit) |
+| Independent sandboxed `lake build` (no network, read-only source) | exit 0, zero errors |
+| Export made inside that sandbox vs the published export | identical, 61,570,595,788 bytes, sha256 `5ea74b91…244e` |
+| Lean paranoid kernel, full export | accepts, exit 0, 72h20m, 98.8 GiB peak |
+| Comparator v4.33.0, end to end | "Your solution is okay!", exit 0 |
+| `lake comparator` v4.36.0, from exports | "Your solution is okay!", exit 0 |
 
 A Lean proof can depend on `sorryAx`, a placeholder that proves anything, and still compile. `#print axioms` shows what a theorem actually rests on. These rest on three axioms that are part of Lean's foundations, the same ones any ordinary Mathlib theorem uses.
 
@@ -46,12 +51,14 @@ A separate check reaches the same place by a different route. A static audit of 
 
 The audit's own caveats:
 
-1. The build was unsandboxed, calling lean directly rather than through lake build. A 77-module sample is byte-identical to a real lake build; the full set was not compared.
-2. Export provenance inherits that. A sandboxed re-export should hash identically if exporting is deterministic. The challenge export does match the one this repository’s CI publishes, which is a point for determinism on that side. No such comparison exists for the 61.6 GB solution export, so the sandboxed re-export that would settle it has not been run.
+1. The build was unsandboxed, calling lean directly rather than through lake build. A 77-module sample is byte-identical to a real lake build; the full set was not compared. The sandboxed `lake build`, reported above, is a separate run and does reproduce the export byte for byte. One module of the 175,187 differs between that build and the manifest, because it compiles non-deterministically; it is noted in the audit's own manifest.
+2. Export provenance is now pinned on both sides: the sandboxed re-export matches the published 61.6 GB solution export, and the challenge export matches the one this repository's CI publishes.
 3. A kernel pass is conditional on the kernels being correct and on Mathlib's definitions meaning what they are intended to mean.
-4. The lake comparator and the Lean-kernel replay of the export were still running when the audit page was last updated.
+4. The comparator runs were satisfied at one step by a stub: the v4.33.0 run's `lake build` step was stubbed and it compared against our own compile of the repository's `Challenge.lean`. The v4.36.0 `lake comparator` run used exports and the canonical challenge export.
 
-Two checkers could not run for reasons unrelated to correctness. con-leche and con-ron as bundled with Lean v4.36.0 refuse a mutual inductive block with a reflexive member, which this proof contains. lean4lean bundled with v4.36.0 cannot read a v4.33 core library. Neither is a rejection.
+Two checkers could not run as bundled, for reasons unrelated to correctness. con-leche and con-ron as bundled with Lean v4.36.0 refuse a mutual inductive block with a reflexive member, which this proof contains; built from master they accept it. lean4lean bundled with v4.36.0 cannot read a v4.33 core library. Neither is a rejection.
+
+The audit page now states "All checks have finished" and is dated 2026-11-27. Earlier versions of this page said the comparator and the paranoid-kernel replay were still running. They finished, and both passed.
 
 ## Checking the export yourself
 
